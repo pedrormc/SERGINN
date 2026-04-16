@@ -38,3 +38,6 @@ postgres_data/
 *.lcov
 .nyc_output/
 junit.xml
+
+# TypeScript incremental cache
+*.tsbuildinfo
