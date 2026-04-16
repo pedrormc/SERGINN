@@ -1,0 +1,40 @@
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.turbo/
+.vite/
+
+# Env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Editor / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Uploads (dev storage)
+apps/api/uploads/
+!apps/api/uploads/.gitkeep
+
+# Postgres data (docker volume mount override)
+postgres_data/
+
+# Test artifacts
+*.lcov
+.nyc_output/
+junit.xml

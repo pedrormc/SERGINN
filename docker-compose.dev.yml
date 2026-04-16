@@ -1,0 +1,73 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: finex-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-finex_bpo}
+      POSTGRES_USER: ${POSTGRES_USER:-finex}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-finex_dev_pass}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-finex} -d ${POSTGRES_DB:-finex_bpo}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile.dev
+    container_name: finex-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-finex}:${POSTGRES_PASSWORD:-finex_dev_pass}@postgres:5432/${POSTGRES_DB:-finex_bpo}
+      JWT_ACCESS_SECRET: dev-access-secret-change-me-min-32-chars
+      JWT_REFRESH_SECRET: dev-refresh-secret-change-me-min-32-chars
+      JWT_ACCESS_EXPIRES_IN: 15m
+      JWT_REFRESH_EXPIRES_IN: 7d
+      ALLOWED_ORIGINS: http://localhost:5173
+      UPLOAD_DEST: ./uploads
+      MAX_FILE_SIZE_MB: 10
+      THROTTLE_TTL: 60000
+      THROTTLE_LIMIT: 100
+      AUTH_THROTTLE_TTL: 900000
+      AUTH_THROTTLE_LIMIT: 5
+    ports:
+      - "${API_PORT:-3001}:3001"
+    volumes:
+      - ./apps/api:/app
+      - api_node_modules:/app/node_modules
+      - ./apps/api/uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "pnpm install && pnpm start:dev"
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile.dev
+    container_name: finex-web
+    restart: unless-stopped
+    environment:
+      VITE_API_URL: http://localhost:${API_PORT:-3001}/api/v1
+      VITE_APP_NAME: Finex BPO
+    ports:
+      - "${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./apps/web:/app
+      - web_node_modules:/app/node_modules
+    depends_on:
+      - api
+    command: sh -c "pnpm install && pnpm dev --host 0.0.0.0"
+
+volumes:
+  postgres_data:
+  api_node_modules:
+  web_node_modules:

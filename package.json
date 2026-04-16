@@ -1,0 +1,30 @@
+{
+  "name": "finex-bpo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Finex BPO — Sistema SaaS de BPO Financeiro",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "api:dev": "pnpm --filter @finex/api start:dev",
+    "api:build": "pnpm --filter @finex/api build",
+    "api:test": "pnpm --filter @finex/api test",
+    "api:seed": "pnpm --filter @finex/api seed",
+    "web:dev": "pnpm --filter @finex/web dev",
+    "web:build": "pnpm --filter @finex/web build",
+    "web:test": "pnpm --filter @finex/web test",
+    "lint": "pnpm -r lint",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "docker:up": "docker compose -f docker-compose.dev.yml up -d",
+    "docker:down": "docker compose -f docker-compose.dev.yml down",
+    "docker:logs": "docker compose -f docker-compose.dev.yml logs -f"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3",
+    "eslint": "^8.57.0"
+  }
+}
