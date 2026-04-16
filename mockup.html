@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowBPO — Sistema de BPO Financeiro</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --sidebar:#0d1117;
+  --sidebar-hover:#1a2030;
+  --sidebar-active:#1e2d3d;
+  --accent:#00b37e;
+  --accent-dim:#00b37e22;
+  --accent-text:#00d68f;
+  --bg:#f0f2f5;
+  --surface:#ffffff;
+  --border:#e4e8ed;
+  --text:#0d1117;
+  --text-2:#5a6478;
+  --text-3:#8b95a7;
+  --danger:#e53e3e;
+  --danger-bg:#fff5f5;
+  --warning:#d97706;
+  --warning-bg:#fffbeb;
+  --success:#059669;
+  --success-bg:#ecfdf5;
+  --info:#2563eb;
+  --info-bg:#eff6ff;
+  --font:'DM Sans',sans-serif;
+  --mono:'DM Mono',monospace;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex;height:100vh;overflow:hidden;font-size:14px}
+
+/* SIDEBAR */
+.sidebar{width:220px;background:var(--sidebar);display:flex;flex-direction:column;flex-shrink:0;height:100vh;overflow-y:auto}
+.sidebar-logo{padding:20px 16px 16px;border-bottom:1px solid #ffffff0d}
+.logo-mark{display:flex;align-items:center;gap:8px}
+.logo-icon{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center}
+.logo-icon svg{width:16px;height:16px;fill:#fff}
+.logo-text{font-size:15px;font-weight:600;color:#fff;letter-spacing:-.3px}
+.logo-sub{font-size:10px;color:#ffffff44;margin-top:1px;font-weight:400;letter-spacing:.5px;text-transform:uppercase}
+.sidebar-section{padding:8px 8px 4px}
+.sidebar-label{font-size:10px;color:#ffffff33;font-weight:500;letter-spacing:.8px;text-transform:uppercase;padding:4px 8px 8px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;color:#ffffff88;transition:all .15s;margin-bottom:1px;font-size:13px;font-weight:400}
+.nav-item:hover{background:var(--sidebar-hover);color:#ffffffcc}
+.nav-item.active{background:var(--sidebar-active);color:#fff;font-weight:500}
+.nav-item.active .nav-icon{opacity:1}
+.nav-icon{width:16px;height:16px;opacity:.5;flex-shrink:0}
+.nav-item.active .nav-icon{opacity:1}
+.nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:10px;font-weight:600;padding:1px 6px;border-radius:10px;line-height:16px}
+.nav-badge.warn{background:#d97706}
+.sidebar-footer{margin-top:auto;padding:12px 8px;border-top:1px solid #ffffff0d}
+.user-card{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;cursor:pointer;color:#ffffff77;transition:all .15s}
+.user-card:hover{background:var(--sidebar-hover);color:#fff}
+.user-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#00b37e,#0ea5e9);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:#fff;flex-shrink:0}
+.user-name{font-size:12px;font-weight:500;color:#ffffffcc}
+.user-role{font-size:11px;color:#ffffff44}
+
+/* MAIN */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;gap:16px;flex-shrink:0}
+.topbar-title{font-size:15px;font-weight:600;color:var(--text)}
+.topbar-client{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:13px;color:var(--text-2);transition:all .15s;margin-left:auto}
+.topbar-client:hover{border-color:var(--accent);color:var(--text)}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.icon-btn{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;color:var(--text-2)}
+.icon-btn:hover{background:var(--bg);color:var(--text)}
+.notif-dot{position:relative}
+.notif-dot::after{content:'';position:absolute;top:6px;right:6px;width:6px;height:6px;background:var(--danger);border-radius:50%;border:1.5px solid var(--surface)}
+.content{flex:1;overflow-y:auto;padding:24px}
+
+/* SCREEN hidden/shown */
+.screen{display:none}.screen.active{display:block}
+
+/* CARDS */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+.card-sm{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.flex{display:flex;align-items:center}
+.flex-between{display:flex;align-items:center;justify-content:space-between}
+.gap-8{gap:8px}.gap-12{gap:12px}.gap-16{gap:16px}
+.mb-4{margin-bottom:4px}.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}.mb-20{margin-bottom:20px}.mb-24{margin-bottom:24px}
+
+/* METRIC CARDS */
+.metric-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+.metric-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent-color,var(--accent))}
+.metric-label{font-size:12px;color:var(--text-3);font-weight:500;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.metric-val{font-size:26px;font-weight:600;color:var(--text);font-family:var(--mono);letter-spacing:-1px}
+.metric-sub{font-size:12px;color:var(--text-3);margin-top:4px}
+.metric-delta{display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:500;padding:2px 7px;border-radius:20px;margin-top:6px}
+.delta-up{background:#ecfdf5;color:#059669}
+.delta-down{background:#fff5f5;color:#e53e3e}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:500;padding:3px 8px;border-radius:20px;white-space:nowrap}
+.badge-green{background:var(--success-bg);color:var(--success)}
+.badge-red{background:var(--danger-bg);color:var(--danger)}
+.badge-yellow{background:var(--warning-bg);color:var(--warning)}
+.badge-blue{background:var(--info-bg);color:var(--info)}
+.badge-gray{background:#f1f3f5;color:var(--text-2)}
+.badge-teal{background:#ecfdf5;color:#047857}
+
+/* TABLE */
+.table-wrap{border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.data-table{width:100%;border-collapse:collapse;font-size:13px}
+.data-table th{background:#fafbfc;padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.5px;border-bottom:1px solid var(--border)}
+.data-table td{padding:11px 14px;border-bottom:1px solid var(--border);color:var(--text);vertical-align:middle}
+.data-table tbody tr:last-child td{border-bottom:none}
+.data-table tbody tr{transition:background .1s;cursor:pointer}
+.data-table tbody tr:hover{background:#fafbfc}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:8px;font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;border:1px solid transparent;font-family:var(--font)}
+.btn-primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn-primary:hover{background:#009e6d}
+.btn-secondary{background:var(--surface);color:var(--text);border-color:var(--border)}
+.btn-secondary:hover{background:var(--bg)}
+.btn-ghost{background:transparent;color:var(--text-2);border-color:transparent}
+.btn-ghost:hover{background:var(--bg);color:var(--text)}
+.btn-danger{background:var(--danger-bg);color:var(--danger);border-color:#fecaca}
+.btn-danger:hover{background:#fee2e2}
+.btn-sm{padding:5px 10px;font-size:12px;border-radius:6px}
+.btn-xs{padding:3px 8px;font-size:11px;border-radius:5px}
+
+/* INPUTS */
+.input{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:8px;font-size:13px;font-family:var(--font);color:var(--text);background:var(--surface);outline:none;transition:border-color .15s}
+.input:focus{border-color:var(--accent)}
+.search-wrap{position:relative}
+.search-wrap .input{padding-left:34px}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text-3)}
+select.input{cursor:pointer}
+
+/* PROGRESS */
+.progress-bar{height:6px;background:#e4e8ed;border-radius:10px;overflow:hidden}
+.progress-fill{height:100%;border-radius:10px;background:var(--accent);transition:width .4s}
+
+/* STATUS DOT */
+.status-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.dot-green{background:#10b981}
+.dot-red{background:#ef4444}
+.dot-yellow{background:#f59e0b}
+.dot-blue{background:#3b82f6}
+.dot-gray{background:#9ca3af}
+
+/* SECTION HEADER */
+.section-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-size:15px;font-weight:600;color:var(--text)}
+.section-sub{font-size:13px;color:var(--text-3)}
+
+/* TABS */
+.tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 16px;font-size:13px;font-weight:500;color:var(--text-2);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:hover:not(.active){color:var(--text)}
+
+/* CLIENT CARD */
+.client-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .15s;position:relative}
+.client-card:hover{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
+.client-card .health-bar{height:3px;border-radius:2px;margin-top:12px}
+
+/* RECONCILIATION */
+.recon-col{flex:1;border:1px solid var(--border);border-radius:12px;overflow:hidden}
+.recon-hdr{background:#fafbfc;padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600}
+.recon-item{padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:all .15s;position:relative}
+.recon-item:last-child{border-bottom:none}
+.recon-item:hover{background:#fafbfc}
+.recon-item.selected{background:#ecfdf5;border-left:3px solid var(--accent)}
+.recon-item.matched{background:#f0fdf4;opacity:.6}
+.recon-val{font-family:var(--mono);font-size:13px;font-weight:500}
+
+/* TASKS */
+.task-item{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.task-item:last-child{border-bottom:none}
+.task-check{width:18px;height:18px;border:1.5px solid var(--border);border-radius:4px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s}
+.task-check:hover{border-color:var(--accent)}
+.task-check.done{background:var(--accent);border-color:var(--accent)}
+.sla-chip{font-size:10px;font-weight:600;padding:2px 7px;border-radius:10px}
+.sla-ok{background:#ecfdf5;color:#059669}
+.sla-warn{background:#fffbeb;color:#d97706}
+.sla-late{background:#fff5f5;color:#e53e3e}
+
+/* APPROVAL FLOW */
+.approval-row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);transition:background .1s}
+.approval-row:last-child{border-bottom:none}
+.approval-row:hover{background:#fafbfc}
+.approval-check{width:16px;height:16px;border:1.5px solid var(--border);border-radius:4px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.approval-check:hover{border-color:var(--accent)}
+.approval-check.checked{background:var(--accent);border-color:var(--accent)}
+
+/* CASHFLOW CHART */
+.chart-wrap{position:relative;width:100%;height:280px}
+
+/* REPORT TABLE */
+.report-table{width:100%;border-collapse:collapse;font-size:13px}
+.report-table td,.report-table th{padding:8px 12px;border-bottom:1px solid var(--border)}
+.report-table th{font-size:11px;color:var(--text-3);font-weight:600;text-align:right}
+.report-table th:first-child{text-align:left}
+.report-table td{text-align:right;font-family:var(--mono);font-size:12px}
+.report-table td:first-child{text-align:left;font-family:var(--font);font-weight:500;color:var(--text)}
+.report-table .total-row td{font-weight:600;color:var(--text);border-top:2px solid var(--border);border-bottom:none}
+.report-table .section-row td{background:#fafbfc;color:var(--text-3);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.pos{color:var(--success)}.neg{color:var(--danger)}
+
+/* PORTAL */
+.portal-header{background:linear-gradient(135deg,#0d1117 0%,#1a2d3e 100%);padding:24px;border-radius:12px;color:#fff;margin-bottom:20px}
+.portal-kpi{background:#ffffff15;border-radius:8px;padding:16px;backdrop-filter:blur(10px)}
+
+/* NOTIFICATIONS */
+.notif-item{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--border)}
+.notif-item:last-child{border-bottom:none}
+.notif-dot-icon{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:#00000066;display:flex;align-items:center;justify-content:center;z-index:1000;display:none}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:16px;padding:24px;width:460px;max-width:90vw}
+.modal-title{font-size:16px;font-weight:600;margin-bottom:16px}
+
+/* ANIMS */
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.screen.active{animation:fadeIn .2s ease}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-mark">
+      <div class="logo-icon">
+        <svg viewBox="0 0 16 16"><path d="M3 8a5 5 0 1 1 10 0A5 5 0 0 1 3 8zm5-3a.75.75 0 0 0-.75.75v2.5c0 .276.144.532.378.676l1.5.938a.75.75 0 0 0 .744-1.302L9 8.1V5.75A.75.75 0 0 0 8 5z"/></svg>
+      </div>
+      <div>
+        <div class="logo-text">FlowBPO</div>
+        <div class="logo-sub">Financeiro</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Principal</div>
+    <div class="nav-item active" onclick="showScreen('dashboard',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M1 2.5A1.5 1.5 0 0 1 2.5 1h3A1.5 1.5 0 0 1 7 2.5v3A1.5 1.5 0 0 1 5.5 7h-3A1.5 1.5 0 0 1 1 5.5v-3zm8 0A1.5 1.5 0 0 1 10.5 1h3A1.5 1.5 0 0 1 15 2.5v3A1.5 1.5 0 0 1 13.5 7h-3A1.5 1.5 0 0 1 9 5.5v-3zm-8 8A1.5 1.5 0 0 1 2.5 9h3A1.5 1.5 0 0 1 7 10.5v3A1.5 1.5 0 0 1 5.5 15h-3A1.5 1.5 0 0 1 1 13.5v-3zm8 0A1.5 1.5 0 0 1 10.5 9h3A1.5 1.5 0 0 1 15 10.5v3A1.5 1.5 0 0 1 13.5 15h-3A1.5 1.5 0 0 1 9 13.5v-3z"/></svg>
+      Dashboard
+    </div>
+    <div class="nav-item" onclick="showScreen('clientes',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path fill-rule="evenodd" d="M5.216 14A2.238 2.238 0 0 1 5 13c0-1.355.68-2.75 1.936-3.72A6.325 6.325 0 0 0 5 9c-4 0-5 3-5 4s1 1 1 1h4.216z"/><path d="M4.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>
+      Clientes
+      <span class="nav-badge">14</span>
+    </div>
+    <div class="nav-item" onclick="showScreen('tarefas',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M14 1a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1h12zM2 0a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V2a2 2 0 0 0-2-2H2z"/><path d="M10.97 4.97a.75.75 0 0 1 1.071 1.05l-3.992 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425a.235.235 0 0 1 .02-.022z"/></svg>
+      Tarefas
+      <span class="nav-badge warn">7</span>
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Financeiro</div>
+    <div class="nav-item" onclick="showScreen('pagar',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M0 4a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V4zm2-1a1 1 0 0 0-1 1v1h14V4a1 1 0 0 0-1-1H2zm13 4H1v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V7z"/><path d="M2 10a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-1z"/></svg>
+      Contas a Pagar
+    </div>
+    <div class="nav-item" onclick="showScreen('receber',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5a.75.75 0 0 1 .75.75v3.94l2.28 2.28a.75.75 0 1 1-1.06 1.06L7.47 7.53A.75.75 0 0 1 7.25 7V3.25A.75.75 0 0 1 8 2.5z"/></svg>
+      Contas a Receber
+    </div>
+    <div class="nav-item" onclick="showScreen('conciliacao',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M5.5 2A1.5 1.5 0 0 0 4 3.5v9A1.5 1.5 0 0 0 5.5 14h5a1.5 1.5 0 0 0 1.5-1.5V6.621a1.5 1.5 0 0 0-.44-1.06L9.44 3.439A1.5 1.5 0 0 0 8.378 3H5.5zM3 3.5A2.5 2.5 0 0 1 5.5 1h2.878a2.5 2.5 0 0 1 1.767.732l2.121 2.121A2.5 2.5 0 0 1 13 5.622V12.5a2.5 2.5 0 0 1-2.5 2.5h-5A2.5 2.5 0 0 1 3 12.5v-9z"/></svg>
+      Conciliação
+    </div>
+    <div class="nav-item" onclick="showScreen('fluxo',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M0 0h1v15h15v1H0V0zm14.817 3.113a.5.5 0 0 1 .07.704l-4.5 5.5a.5.5 0 0 1-.74.037L7.06 6.767l-3.656 5.027a.5.5 0 0 1-.808-.588l4-5.5a.5.5 0 0 1 .758-.06l2.609 2.61 4.15-5.073a.5.5 0 0 1 .704-.07z"/></svg>
+      Fluxo de Caixa
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Relatórios & Docs</div>
+    <div class="nav-item" onclick="showScreen('relatorios',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M4 0h5.293A1 1 0 0 1 10 .293L13.707 4a1 1 0 0 1 .293.707V14a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2a2 2 0 0 1 2-2zm5.5 1.5v2a1 1 0 0 0 1 1h2L9.5 1.5z"/></svg>
+      Relatórios (DRE)
+    </div>
+    <div class="nav-item" onclick="showScreen('documentos',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 .146.354v9.5a1.5 1.5 0 0 1-1.5 1.5H2.5A1.5 1.5 0 0 1 1 15.5V1.5A1.5 1.5 0 0 1 2.5 0H9.121a.5.5 0 0 1 .354.146zM5 7.5a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm0 2.5a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm0-5a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1H5z"/></svg>
+      Documentos
+    </div>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Visão cliente</div>
+    <div class="nav-item" onclick="showScreen('portal',this)">
+      <svg class="nav-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10zm0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6z"/></svg>
+      Portal do Cliente
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="user-card">
+      <div class="user-avatar">SL</div>
+      <div>
+        <div class="user-name">Sergio Lima</div>
+        <div class="user-role">Administrador</div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<div class="main">
+  <div class="topbar">
+    <span class="topbar-title" id="topbar-title">Dashboard</span>
+    <div class="topbar-client" onclick="showScreen('clientes',document.querySelector('[onclick*=clientes]'))">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M7 14s-1 0-1-1 1-4 5-4 5 3 5 4-1 1-1 1H7zm4-6a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg>
+      Todos os clientes
+      <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z"/></svg>
+    </div>
+    <div class="topbar-actions">
+      <div class="icon-btn notif-dot" title="Notificações">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 16a2 2 0 0 0 2-2H6a2 2 0 0 0 2 2zM8 1.918l-.797.161A4.002 4.002 0 0 0 4 6c0 .628-.134 2.197-.459 3.742-.16.767-.376 1.566-.663 2.258h10.244c-.287-.692-.502-1.49-.663-2.258C12.134 8.197 12 6.628 12 6a4.002 4.002 0 0 0-3.203-3.92L8 1.917z"/></svg>
+      </div>
+      <div class="icon-btn" title="Configurações">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 4.754a3.246 3.246 0 1 0 0 6.492 3.246 3.246 0 0 0 0-6.492zM5.754 8a2.246 2.246 0 1 1 4.492 0 2.246 2.246 0 0 1-4.492 0z"/><path d="M9.796 1.343c-.527-1.79-3.065-1.79-3.592 0l-.094.319a.873.873 0 0 1-1.255.52l-.292-.16c-1.64-.892-3.433.902-2.54 2.541l.159.292a.873.873 0 0 1-.52 1.255l-.319.094c-1.79.527-1.79 3.065 0 3.592l.319.094a.873.873 0 0 1 .52 1.255l-.16.292c-.892 1.64.901 3.434 2.541 2.54l.292-.159a.873.873 0 0 1 1.255.52l.094.319c.527 1.79 3.065 1.79 3.592 0l.094-.319a.873.873 0 0 1 1.255-.52l.292.16c1.64.893 3.434-.902 2.54-2.541l-.159-.292a.873.873 0 0 1 .52-1.255l.319-.094c1.79-.527 1.79-3.065 0-3.592l-.319-.094a.873.873 0 0 1-.52-1.255l.16-.292c.893-1.64-.902-3.433-2.541-2.54l-.292.159a.873.873 0 0 1-1.255-.52l-.094-.319zm-2.633.283c.246-.835 1.428-.835 1.674 0l.094.319a1.873 1.873 0 0 0 2.693 1.115l.291-.16c.764-.415 1.6.42 1.184 1.185l-.159.292a1.873 1.873 0 0 0 1.116 2.692l.318.094c.835.246.835 1.428 0 1.674l-.319.094a1.873 1.873 0 0 0-1.115 2.693l.16.291c.415.764-.42 1.6-1.185 1.184l-.291-.159a1.873 1.873 0 0 0-2.693 1.116l-.094.318c-.246.835-1.428.835-1.674 0l-.094-.319a1.873 1.873 0 0 0-2.692-1.115l-.292.16c-.764.415-1.6-.42-1.184-1.185l.159-.291A1.873 1.873 0 0 0 1.945 8.93l-.319-.094c-.835-.246-.835-1.428 0-1.674l.319-.094A1.873 1.873 0 0 0 3.06 4.474l-.16-.292c-.415-.764.42-1.6 1.185-1.184l.292.159a1.873 1.873 0 0 0 2.692-1.115l.094-.319z"/></svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+<!-- ===== DASHBOARD ===== -->
+<div id="screen-dashboard" class="screen active">
+  <div class="grid-4 mb-24">
+    <div class="metric-card" style="--accent-color:#00b37e">
+      <div class="metric-label">Clientes ativos</div>
+      <div class="metric-val">14</div>
+      <div class="metric-sub">2 em onboarding</div>
+      <span class="metric-delta delta-up">↑ 2 este mês</span>
+    </div>
+    <div class="metric-card" style="--accent-color:#2563eb">
+      <div class="metric-label">MRR</div>
+      <div class="metric-val">R$28,4k</div>
+      <div class="metric-sub">Recorrência mensal</div>
+      <span class="metric-delta delta-up">↑ 8% vs. mês ant.</span>
+    </div>
+    <div class="metric-card" style="--accent-color:#d97706">
+      <div class="metric-label">A/P vencendo hoje</div>
+      <div class="metric-val">R$47,2k</div>
+      <div class="metric-sub">11 títulos pendentes</div>
+      <span class="metric-delta delta-down">3 em atraso</span>
+    </div>
+    <div class="metric-card" style="--accent-color:#7c3aed">
+      <div class="metric-label">Tarefas hoje</div>
+      <div class="metric-val">23</div>
+      <div class="metric-sub">7 com SLA em risco</div>
+      <span class="metric-delta delta-down">↓ 4 atrasadas</span>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-20" style="grid-template-columns:1.4fr 1fr">
+    <div class="card">
+      <div class="section-hdr">
+        <div>
+          <div class="section-title">Saúde dos clientes</div>
+          <div class="section-sub">Score baseado em entregas e pendências</div>
+        </div>
+        <button class="btn btn-secondary btn-sm" onclick="showScreen('clientes',document.querySelector('[onclick*=clientes]'))">Ver todos</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div id="client-list-dash"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-hdr">
+        <div class="section-title">Tarefas urgentes</div>
+        <span class="badge badge-red">7 em risco</span>
+      </div>
+      <div id="urgent-tasks"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="section-hdr mb-16">
+        <div class="section-title">Conciliação bancária</div>
+        <div class="section-sub">Status hoje</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px" id="recon-status"></div>
+    </div>
+
+    <div class="card">
+      <div class="section-hdr mb-16">
+        <div class="section-title">Últimas atividades</div>
+      </div>
+      <div id="activities"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CLIENTES ===== -->
+<div id="screen-clientes" class="screen">
+  <div class="flex-between mb-20">
+    <div>
+      <div class="section-title" style="font-size:18px;margin-bottom:4px">Carteira de clientes</div>
+      <div class="section-sub">14 empresas ativas · 2 em onboarding</div>
+    </div>
+    <button class="btn btn-primary" onclick="openModal('modal-new-client')">
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a.5.5 0 0 1 .5.5v5h5a.5.5 0 0 1 0 1h-5v5a.5.5 0 0 1-1 0v-5h-5a.5.5 0 0 1 0-1h5v-5A.5.5 0 0 1 8 2z"/></svg>
+      Novo cliente
+    </button>
+  </div>
+
+  <div class="flex gap-12 mb-20">
+    <div class="search-wrap" style="flex:1">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.099zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+      <input class="input" placeholder="Buscar empresa ou CNPJ...">
+    </div>
+    <select class="input" style="width:160px">
+      <option>Todos os status</option>
+      <option>Saudável</option>
+      <option>Em alerta</option>
+      <option>Crítico</option>
+    </select>
+    <select class="input" style="width:160px">
+      <option>Todos analistas</option>
+      <option>Ana Souza</option>
+      <option>Pedro Costa</option>
+    </select>
+  </div>
+
+  <div class="grid-3" id="clients-grid"></div>
+</div>
+
+<!-- ===== TAREFAS ===== -->
+<div id="screen-tarefas" class="screen">
+  <div class="flex-between mb-20">
+    <div>
+      <div class="section-title" style="font-size:18px;margin-bottom:4px">Gestão de tarefas</div>
+      <div class="section-sub">Segunda-feira, 13 de abril de 2026</div>
+    </div>
+    <div class="flex gap-8">
+      <button class="btn btn-secondary btn-sm">Exportar</button>
+      <button class="btn btn-primary btn-sm">+ Nova tarefa</button>
+    </div>
+  </div>
+
+  <div class="grid-4 mb-20">
+    <div class="metric-card" style="--accent-color:#3b82f6;padding:14px">
+      <div class="metric-label">Total hoje</div>
+      <div class="metric-val" style="font-size:22px">23</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#10b981;padding:14px">
+      <div class="metric-label">Concluídas</div>
+      <div class="metric-val" style="font-size:22px;color:#059669">12</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#f59e0b;padding:14px">
+      <div class="metric-label">Em andamento</div>
+      <div class="metric-val" style="font-size:22px;color:#d97706">4</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#ef4444;padding:14px">
+      <div class="metric-label">Em risco de SLA</div>
+      <div class="metric-val" style="font-size:22px;color:#e53e3e">7</div>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <div class="tab active" onclick="filterTasks('todas',this)">Todas (23)</div>
+    <div class="tab" onclick="filterTasks('pendentes',this)">Pendentes (11)</div>
+    <div class="tab" onclick="filterTasks('risco',this)">Em risco (7)</div>
+    <div class="tab" onclick="filterTasks('concluidas',this)">Concluídas (12)</div>
+  </div>
+
+  <div class="card">
+    <div id="tasks-list"></div>
+  </div>
+</div>
+
+<!-- ===== CONTAS A PAGAR ===== -->
+<div id="screen-pagar" class="screen">
+  <div class="flex-between mb-20">
+    <div>
+      <div class="section-title" style="font-size:18px;margin-bottom:4px">Contas a pagar</div>
+      <div class="section-sub">Aprovações pendentes e agendamentos</div>
+    </div>
+    <div class="flex gap-8">
+      <button class="btn btn-secondary btn-sm">Importar OFX</button>
+      <button class="btn btn-primary btn-sm">+ Lançar título</button>
+    </div>
+  </div>
+
+  <div class="grid-4 mb-20">
+    <div class="metric-card" style="--accent-color:#d97706;padding:14px">
+      <div class="metric-label">Vence hoje</div>
+      <div class="metric-val" style="font-size:20px">R$47,2k</div>
+      <div class="metric-sub">11 títulos</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#ef4444;padding:14px">
+      <div class="metric-label">Em atraso</div>
+      <div class="metric-val" style="font-size:20px;color:#e53e3e">R$12,8k</div>
+      <div class="metric-sub">3 títulos</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#3b82f6;padding:14px">
+      <div class="metric-label">Próx. 7 dias</div>
+      <div class="metric-val" style="font-size:20px">R$89,4k</div>
+      <div class="metric-sub">28 títulos</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#10b981;padding:14px">
+      <div class="metric-label">Aguard. aprovação</div>
+      <div class="metric-val" style="font-size:20px">R$34,1k</div>
+      <div class="metric-sub">8 títulos</div>
+    </div>
+  </div>
+
+  <div class="flex gap-12 mb-16">
+    <div class="search-wrap" style="flex:1">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.099zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+      <input class="input" placeholder="Buscar fornecedor ou valor...">
+    </div>
+    <select class="input" style="width:150px">
+      <option>Todos clientes</option>
+      <option>Planatel</option>
+      <option>TechMax Ltda</option>
+    </select>
+    <select class="input" style="width:140px">
+      <option>Todos status</option>
+      <option>Pendente</option>
+      <option>Aguardando aprovação</option>
+      <option>Em atraso</option>
+      <option>Pago</option>
+    </select>
+    <input type="date" class="input" style="width:150px" value="2026-04-13">
+  </div>
+
+  <div class="card mb-16" style="padding:0">
+    <div style="padding:12px 14px;background:#fafbfc;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+      <div class="approval-check" id="select-all-ap" onclick="toggleAllAP(this)"></div>
+      <span style="font-size:12px;color:var(--text-2);font-weight:500">Selecionar todos</span>
+      <div style="margin-left:auto;display:flex;gap:8px" id="bulk-actions" style="display:none">
+        <button class="btn btn-sm btn-primary" onclick="bulkApprove()">✓ Aprovar selecionados</button>
+        <button class="btn btn-sm btn-danger" onclick="bulkReject()">✗ Rejeitar</button>
+      </div>
+    </div>
+    <div id="ap-list"></div>
+  </div>
+</div>
+
+<!-- ===== CONTAS A RECEBER ===== -->
+<div id="screen-receber" class="screen">
+  <div class="flex-between mb-20">
+    <div>
+      <div class="section-title" style="font-size:18px;margin-bottom:4px">Contas a receber</div>
+      <div class="section-sub">Cobranças emitidas e inadimplência</div>
+    </div>
+    <div class="flex gap-8">
+      <button class="btn btn-secondary btn-sm">Régua de cobrança</button>
+      <button class="btn btn-primary btn-sm">+ Emitir boleto</button>
+    </div>
+  </div>
+
+  <div class="grid-4 mb-20">
+    <div class="metric-card" style="--accent-color:#10b981;padding:14px">
+      <div class="metric-label">A receber este mês</div>
+      <div class="metric-val" style="font-size:20px">R$184,5k</div>
+      <div class="metric-sub">42 títulos</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#ef4444;padding:14px">
+      <div class="metric-label">Inadimplente</div>
+      <div class="metric-val" style="font-size:20px;color:#e53e3e">R$28,3k</div>
+      <div class="metric-sub">7 clientes</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#3b82f6;padding:14px">
+      <div class="metric-label">Recebido hoje</div>
+      <div class="metric-val" style="font-size:20px;color:#059669">R$43,1k</div>
+      <div class="metric-sub">12 baixas</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#d97706;padding:14px">
+      <div class="metric-label">Prazo médio rec.</div>
+      <div class="metric-val" style="font-size:20px">18 dias</div>
+      <div class="metric-sub">PMR atual</div>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0">
+    <table class="data-table" id="ar-table"></table>
+  </div>
+</div>
+
+<!-- ===== CONCILIAÇÃO ===== -->
+<div id="screen-conciliacao" class="screen">
+  <div class="flex-between mb-16">
+    <div>
+      <div class="section-title" style="font-size:18px;margin-bottom:4px">Conciliação bancária</div>
+      <div class="section-sub">Planatel Ltda · Conta Stone ····1423</div>
+    </div>
+    <div class="flex gap-8">
+      <select class="input btn-sm" style="width:180px">
+        <option>Planatel — Stone ····1423</option>
+        <option>TechMax — C6 ····9821</option>
+        <option>Visão Soluções — Nu ····3341</option>
+      </select>
+      <button class="btn btn-secondary btn-sm">Importar extrato</button>
+      <button class="btn btn-primary btn-sm">Finalizar período</button>
+    </div>
+  </div>
+
+  <div class="grid-4 mb-20">
+    <div class="metric-card" style="--accent-color:#00b37e;padding:14px">
+      <div class="metric-label">Conciliado</div>
+      <div class="metric-val" style="font-size:20px;color:#059669">68%</div>
+      <div class="progress-bar" style="margin-top:8px"><div class="progress-fill" style="width:68%"></div></div>
+    </div>
+    <div class="metric-card" style="--accent-color:#d97706;padding:14px">
+      <div class="metric-label">Pendentes</div>
+      <div class="metric-val" style="font-size:20px;color:#d97706">12</div>
+      <div class="metric-sub">itens sem match</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#3b82f6;padding:14px">
+      <div class="metric-label">Saldo extrato</div>
+      <div class="metric-val" style="font-size:18px">R$87,4k</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#7c3aed;padding:14px">
+      <div class="metric-label">Saldo sistema</div>
+      <div class="metric-val" style="font-size:18px">R$86,9k</div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:16px;height:460px">
+    <div class="recon-col" style="flex:1">
+      <div class="recon-hdr flex-between">
+        <span>Extrato bancário</span>
+        <span class="badge badge-yellow">12 sem match</span>
+      </div>
+      <div id="recon-bank" style="overflow-y:auto;max-height:410px"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:0 8px">
+      <button class="btn btn-primary btn-sm" onclick="doMatch()" id="match-btn" disabled style="writing-mode:horizontal-tb">
+        Vincular →
+      </button>
+      <span style="font-size:11px;color:var(--text-3);text-align:center">Selecione um<br>item de cada lado</span>
+    </div>
+    <div class="recon-col" style="flex:1">
+      <div class="recon-hdr flex-between">
+        <span>Lançamentos no sistema</span>
+        <span class="badge badge-yellow">12 sem match</span>
+      </div>
+      <div id="recon-sys" style="overflow-y:auto;max-height:410px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== FLUXO DE CAIXA ===== -->
+<div id="screen-fluxo" class="screen">
+  <div class="flex-between mb-20">
+    <div>
+      <div class="section-title" style="font-size:18px;margin-bottom:4px">Fluxo de caixa</div>
+      <div class="section-sub">Realizado + projetado · Planatel Ltda</div>
+    </div>
+    <div class="flex gap-8">
+      <select class="input btn-sm" style="width:160px">
+        <option>Planatel Ltda</option>
+        <option>TechMax Ltda</option>
+        <option>Visão Soluções</option>
+      </select>
+      <div class="tab-bar" style="margin:0;border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <div class="tab active" style="padding:6px 12px" onclick="setCashPeriod('sem',this)">Semanal</div>
+        <div class="tab" style="padding:6px 12px" onclick="setCashPeriod('men',this)">Mensal</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-4 mb-20">
+    <div class="metric-card" style="--accent-color:#3b82f6;padding:14px">
+      <div class="metric-label">Saldo atual</div>
+      <div class="metric-val" style="font-size:20px">R$87,4k</div>
+      <div class="metric-sub">13 abr 2026</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#10b981;padding:14px">
+      <div class="metric-label">Entradas previstas</div>
+      <div class="metric-val" style="font-size:20px;color:#059669">+R$124,3k</div>
+      <div class="metric-sub">próx. 30 dias</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#ef4444;padding:14px">
+      <div class="metric-label">Saídas previstas</div>
+      <div class="metric-val" style="font-size:20px;color:#e53e3e">-R$98,7k</div>
+      <div class="metric-sub">próx. 30 dias</div>
+    </div>
+    <div class="metric-card" style="--accent-color:#00b37e;padding:14px">
+      <div class="metric-label">Saldo projetado</div>
+      <div class="metric-val" style="font-size:20px;color:#059669">R$113k</div>
+      <div class="metric-sub">em 30 dias</div>
+    </div>
+  </div>
+
+  <div class="card mb-16">
+    <div class="flex-between mb-16">
+      <div class="section-title">Gráfico de fluxo</div>
+      <div class="flex gap-8">
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2)">
+          <span style="width:12px;height:3px;background:#3b82f6;display:inline-block;border-radius:2px"></span>Realizado
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2)">
+          <span style="width:12px;height:3px;background:#00b37e;display:inline-block;border-radius:2px;border:2px dashed #00b37e;background:none"></span>Projetado
+        </div>
+      </div>
+    </div>
+    <div class="chart-wrap"><canvas id="cashflow-chart" role="img" aria-label="Gráfico de fluxo de caixa realizado e projetado"></canvas></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card" style="padding:0">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border)"><span class="section-title">Entradas previstas</span></div>
+      <table class="data-table" id="cashflow-in"></table>
+    </div>
+    <div class="card" style="padding:0">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border)"><span class="section-title">Saídas previstas</span></div>
+      <table class="data-table" id="cashflow-out"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RELATÓRIOS (DRE) ===== -->
+<div id="screen-relatorios" class="screen">
+  <div class="flex-between mb-20">
+    <div>
+      <div class="section-title" style="font-size:18px;margin-bottom:4px">DRE Gerencial</div>
+      <div class="section-sub">Planatel Ltda · março 2026</div>
+    </div>
+    <div class="flex gap-8">
+      <select class="input btn-sm" style="width:160px">
+        <option>Planatel Ltda</option>
+        <option>TechMax Ltda</option>
+      </select>
+      <select class="input btn-sm" style="width:140px">
+        <option>Março 2026</option>
+        <option>Fevereiro 2026</option>
+        <option>Janeiro 2026</option>
+      </select>
+      <button class="btn btn-secondary btn-sm">↓ PDF</button>
+      <button class="btn btn-secondary btn-sm">↓ Excel</button>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-20">
+    <div class="metric-card" style="--accent-color:#10b981">
+      <div class="metric-label">Receita bruta</div>
+      <div class="metric-val">R$312.400</div>
+      <span class="metric-delta delta-up">↑ 12% vs. fev</span>
+    </div>
+    <div class="metric-card" style="--accent-color:#7c3aed">
+      <div class="metric-label">Lucro líquido</div>
+      <div class="metric-val">R$47.830</div>
+      <span class="metric-delta delta-up">Margem 15,3%</span>
+    </div>
+  </div>
+
+  <div class="card" style="padding:0">
+    <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+      <span class="section-title">Demonstrativo de resultado</span>
+      <span style="font-size:12px;color:var(--text-3)">Valores em R$</span>
+    </div>
+    <div style="padding:16px">
+      <table class="report-table" id="dre-table"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ===== DOCUMENTOS ===== -->
+<div id="screen-documentos" class="screen">
+  <div class="flex-between mb-20">
+    <div>
+      <div class="section-title" style="font-size:18px;margin-bottom:4px">Central de documentos</div>
+      <div class="section-sub">GED · Todos os clientes</div>
+    </div>
+    <button class="btn btn-primary btn-sm">↑ Fazer upload</button>
+  </div>
+  <div class="flex gap-12 mb-20">
+    <div class="search-wrap" style="flex:1">
+      <svg class="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.099zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+      <input class="input" placeholder="Buscar por nome, tipo, valor...">
+    </div>
+    <select class="input" style="width:150px"><option>Todos os tipos</option><option>NF-e / NFS-e</option><option>Boleto</option><option>Extrato</option><option>Contrato</option></select>
+    <select class="input" style="width:150px"><option>Todos clientes</option><option>Planatel</option><option>TechMax</option></select>
+  </div>
+  <div class="card" style="padding:0">
+    <table class="data-table" id="docs-table"></table>
+  </div>
+</div>
+
+<!-- ===== PORTAL CLIENTE ===== -->
+<div id="screen-portal" class="screen">
+  <div class="mb-16">
+    <div class="badge badge-blue" style="margin-bottom:8px;font-size:12px">Visualizando como: Planatel Ltda (cliente)</div>
+    <div class="portal-header">
+      <div class="flex-between mb-16">
+        <div>
+          <div style="font-size:20px;font-weight:600;margin-bottom:4px">Olá, Lucas Brandão</div>
+          <div style="font-size:13px;color:#ffffff88">Planatel Ltda · CNPJ 12.345.678/0001-99 · Plano BPO Premium</div>
+        </div>
+        <div style="font-size:12px;color:#ffffff66;text-align:right">13 abr 2026<br>Analista: Ana Souza</div>
+      </div>
+      <div class="grid-4" style="gap:12px">
+        <div class="portal-kpi">
+          <div style="font-size:11px;color:#ffffff66;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Saldo atual</div>
+          <div style="font-size:20px;font-weight:600;color:#fff;font-family:var(--mono)">R$87.400</div>
+          <div style="font-size:11px;color:#00d68f;margin-top:2px">↑ +R$12k esta semana</div>
+        </div>
+        <div class="portal-kpi">
+          <div style="font-size:11px;color:#ffffff66;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Vence hoje</div>
+          <div style="font-size:20px;font-weight:600;color:#fcd34d;font-family:var(--mono)">R$14.200</div>
+          <div style="font-size:11px;color:#ffffff66;margin-top:2px">3 títulos aguardam você</div>
+        </div>
+        <div class="portal-kpi">
+          <div style="font-size:11px;color:#ffffff66;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">A receber</div>
+          <div style="font-size:20px;font-weight:600;color:#6ee7b7;font-family:var(--mono)">R$43.100</div>
+          <div style="font-size:11px;color:#ffffff66;margin-top:2px">próx. 30 dias</div>
+        </div>
+        <div class="portal-kpi">
+          <div style="font-size:11px;color:#ffffff66;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px">Resultado mês</div>
+          <div style="font-size:20px;font-weight:600;color:#6ee7b7;font-family:var(--mono)">+R$47.830</div>
+          <div style="font-size:11px;color:#00d68f;margin-top:2px">Margem 15,3%</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2 mb-16" style="grid-template-columns:1fr 1.2fr">
+    <div class="card" style="padding:0">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+        <span class="section-title">Aprovações pendentes</span>
+        <span class="badge badge-yellow">3 aguardando</span>
+      </div>
+      <div id="portal-approvals"></div>
+    </div>
+
+    <div class="card" style="padding:0">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border)">
+        <span class="section-title">Fluxo de caixa — próx. 30 dias</span>
+      </div>
+      <div style="padding:16px">
+        <div class="chart-wrap" style="height:200px"><canvas id="portal-chart" role="img" aria-label="Fluxo de caixa projetado"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card" style="padding:0">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between">
+        <span class="section-title">Documentos recentes</span>
+        <button class="btn btn-ghost btn-sm">↑ Enviar</button>
+      </div>
+      <div id="portal-docs"></div>
+    </div>
+    <div class="card" style="padding:0">
+      <div style="padding:14px 16px;border-bottom:1px solid var(--border)">
+        <span class="section-title">Relatórios disponíveis</span>
+      </div>
+      <div id="portal-reports"></div>
+    </div>
+  </div>
+</div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- MODAL new client -->
+<div class="modal-overlay" id="modal-new-client" onclick="closeModal('modal-new-client')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="flex-between mb-16">
+      <div class="modal-title" style="margin:0">Novo cliente</div>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('modal-new-client')">✕</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div><label style="font-size:12px;color:var(--text-2);font-weight:500;display:block;margin-bottom:4px">Razão social</label><input class="input" placeholder="Ex: TechMax Comércio Ltda"></div>
+      <div><label style="font-size:12px;color:var(--text-2);font-weight:500;display:block;margin-bottom:4px">CNPJ</label><input class="input" placeholder="00.000.000/0001-00"></div>
+      <div class="grid-2">
+        <div><label style="font-size:12px;color:var(--text-2);font-weight:500;display:block;margin-bottom:4px">Analista responsável</label>
+          <select class="input"><option>Ana Souza</option><option>Pedro Costa</option><option>Mariana Lima</option></select></div>
+        <div><label style="font-size:12px;color:var(--text-2);font-weight:500;display:block;margin-bottom:4px">Plano</label>
+          <select class="input"><option>BPO Básico</option><option>BPO Completo</option><option>BPO Premium</option></select></div>
+      </div>
+      <div><label style="font-size:12px;color:var(--text-2);font-weight:500;display:block;margin-bottom:4px">Mensalidade (R$)</label><input class="input" placeholder="2.000,00"></div>
+      <div class="flex gap-8" style="justify-content:flex-end;margin-top:4px">
+        <button class="btn btn-secondary" onclick="closeModal('modal-new-client')">Cancelar</button>
+        <button class="btn btn-primary" onclick="closeModal('modal-new-client')">Criar cliente</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// -------- DATA --------
+const clients=[
+  {id:1,name:'Planatel Ltda',cnpj:'12.345.678/0001-99',segment:'Serviços de TI',analyst:'Ana Souza',plan:'BPO Premium',mrr:3500,score:92,status:'saudavel',tasks_pending:2,next:'Relatório DRE'},
+  {id:2,name:'TechMax Comércio',cnpj:'98.765.432/0001-11',segment:'Comércio Eletrônico',analyst:'Pedro Costa',plan:'BPO Completo',mrr:2200,score:78,status:'alerta',tasks_pending:5,next:'Conciliação'},
+  {id:3,name:'Visão Soluções',cnpj:'55.123.456/0001-22',segment:'Consultoria',analyst:'Ana Souza',plan:'BPO Básico',mrr:1200,score:88,status:'saudavel',tasks_pending:1,next:'Emissão NF'},
+  {id:4,name:'Construtech SP',cnpj:'33.987.654/0001-33',segment:'Construção Civil',analyst:'Mariana Lima',plan:'BPO Completo',mrr:2800,score:45,status:'critico',tasks_pending:8,next:'Contas vencidas'},
+  {id:5,name:'Café Gourmet',cnpj:'11.222.333/0001-44',segment:'Alimentação',analyst:'Pedro Costa',plan:'BPO Básico',mrr:900,score:95,status:'saudavel',tasks_pending:0,next:'Folha pagamento'},
+  {id:6,name:'Logística Rápida',cnpj:'44.555.666/0001-55',segment:'Transportes',analyst:'Ana Souza',plan:'BPO Completo',mrr:2400,score:72,status:'alerta',tasks_pending:3,next:'Conciliação'},
+];
+
+const tasks=[
+  {id:1,title:'Conciliação bancária Stone - Planatel',client:'Planatel Ltda',analyst:'Ana Souza',due:'13/04 17:00',sla:'risco',done:false,type:'conciliacao'},
+  {id:2,title:'Emitir NFS-e fatura #2041 - TechMax',client:'TechMax Comércio',analyst:'Pedro Costa',due:'13/04 12:00',sla:'late',done:false,type:'nf'},
+  {id:3,title:'DRE gerencial março - Visão Soluções',client:'Visão Soluções',analyst:'Ana Souza',due:'14/04 18:00',sla:'ok',done:false,type:'relatorio'},
+  {id:4,title:'Aprovar pagamentos semana - Construtech',client:'Construtech SP',analyst:'Mariana Lima',due:'13/04 10:00',sla:'late',done:false,type:'pagamento'},
+  {id:5,title:'Fluxo caixa projetado - Café Gourmet',client:'Café Gourmet',analyst:'Pedro Costa',due:'15/04 09:00',sla:'ok',done:true,type:'fluxo'},
+  {id:6,title:'Conciliação C6 Bank - Logística Rápida',client:'Logística Rápida',analyst:'Ana Souza',due:'13/04 16:00',sla:'risco',done:false,type:'conciliacao'},
+  {id:7,title:'Relatório inadimplência - TechMax',client:'TechMax Comércio',analyst:'Pedro Costa',due:'14/04 15:00',sla:'ok',done:false,type:'relatorio'},
+  {id:8,title:'Boleto mensalidade clientes - Planatel',client:'Planatel Ltda',analyst:'Ana Souza',due:'13/04 23:59',sla:'ok',done:true,type:'cobranca'},
+  {id:9,title:'Folha pagamento abril - Café Gourmet',client:'Café Gourmet',analyst:'Pedro Costa',due:'15/04 12:00',sla:'ok',done:true,type:'folha'},
+  {id:10,title:'Lançar notas fiscais fornecedores',client:'Construtech SP',analyst:'Mariana Lima',due:'13/04 11:00',sla:'late',done:false,type:'nf'},
+];
+
+const apItems=[
+  {id:1,supplier:'AWS Brasil',client:'Planatel Ltda',due:'13/04',val:4280.00,cat:'TI / Cloud',status:'pendente',checked:false},
+  {id:2,supplier:'Folha Certa LTDA',client:'Planatel Ltda',due:'13/04',val:12400.00,cat:'Folha de pagamento',status:'aprovacao',checked:false},
+  {id:3,supplier:'LATAM Airlines',client:'TechMax Comércio',due:'13/04',val:1840.50,cat:'Viagens',status:'pendente',checked:false},
+  {id:4,supplier:'Google Workspace',client:'Visão Soluções',due:'14/04',val:289.00,cat:'TI / SaaS',status:'pendente',checked:false},
+  {id:5,supplier:'Fornecedor Mat. Const.',client:'Construtech SP',due:'10/04',val:28400.00,cat:'Materiais',status:'atraso',checked:false},
+  {id:6,supplier:'Telefonica Vivo',client:'Logística Rápida',due:'15/04',val:632.80,cat:'Telecomunicações',status:'aprovacao',checked:false},
+  {id:7,supplier:'Contabilidade Silva',client:'Café Gourmet',due:'16/04',val:1200.00,cat:'Contabilidade',status:'pendente',checked:false},
+];
+
+const bankItems=[
+  {id:1,date:'13/04',desc:'PIX RECEB CLIENTE A',val:18400,type:'credit',matched:false,selected:false},
+  {id:2,date:'13/04',desc:'BOLETO FORNECEDOR TECNOARTE',val:-4280,type:'debit',matched:false,selected:false},
+  {id:3,date:'12/04',desc:'TED TRANSFERENCIA SAIDA',val:-12400,type:'debit',matched:true,selected:false},
+  {id:4,date:'12/04',desc:'PIX RECEB MARIA LTDA',val:3200,type:'credit',matched:false,selected:false},
+  {id:5,date:'11/04',desc:'PAGAMENTO BOLETO VIVO',val:-632,type:'debit',matched:false,selected:false},
+  {id:6,date:'11/04',desc:'PIX RECEB AUTO 2421',val:8900,type:'credit',matched:true,selected:false},
+];
+
+const sysItems=[
+  {id:1,date:'13/04',desc:'NF 2041 — Cliente A',val:18400,type:'receita',matched:false,selected:false},
+  {id:2,date:'13/04',desc:'AP #1021 — AWS Brasil',val:-4280,type:'despesa',matched:false,selected:false},
+  {id:3,date:'12/04',desc:'Folha pagamento abr',val:-12400,type:'despesa',matched:true,selected:false},
+  {id:4,date:'12/04',desc:'NF 2039 — Maria Ltda',val:3200,type:'receita',matched:false,selected:false},
+  {id:5,date:'11/04',desc:'AP #1019 — Telefonica',val:-632,type:'despesa',matched:false,selected:false},
+  {id:6,date:'11/04',desc:'NF 2037 — Auto 2421',val:8900,type:'receita',matched:true,selected:false},
+];
+
+// -------- NAVIGATION --------
+const screenTitles={dashboard:'Dashboard',clientes:'Clientes',tarefas:'Tarefas',pagar:'Contas a Pagar',receber:'Contas a Receber',conciliacao:'Conciliação Bancária',fluxo:'Fluxo de Caixa',relatorios:'Relatórios — DRE',documentos:'Central de Documentos',portal:'Portal do Cliente'};
+function showScreen(id,navEl){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  if(navEl)navEl.classList.add('active');
+  document.getElementById('topbar-title').textContent=screenTitles[id]||id;
+  if(id==='fluxo')setTimeout(initCashflowChart,50);
+  if(id==='portal')setTimeout(initPortalChart,50);
+  if(id==='relatorios')renderDRE();
+}
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+
+// -------- DASHBOARD --------
+function renderDashboard(){
+  // client list
+  const el=document.getElementById('client-list-dash');
+  el.innerHTML=clients.slice(0,5).map(c=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="width:32px;height:32px;border-radius:8px;background:${c.status==='saudavel'?'#ecfdf5':c.status==='alerta'?'#fffbeb':'#fff5f5'};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:${c.status==='saudavel'?'#059669':c.status==='alerta'?'#d97706':'#e53e3e'};flex-shrink:0">${c.name.slice(0,2).toUpperCase()}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</div>
+        <div style="font-size:11px;color:var(--text-3)">${c.analyst}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:13px;font-weight:600;font-family:var(--mono);color:${c.score>=80?'#059669':c.score>=60?'#d97706':'#e53e3e'}">${c.score}</div>
+        <div style="font-size:10px;color:var(--text-3)">score</div>
+      </div>
+    </div>
+  `).join('');
+
+  // urgent tasks
+  const te=document.getElementById('urgent-tasks');
+  te.innerHTML=tasks.filter(t=>!t.done&&t.sla!=='ok').slice(0,6).map(t=>`
+    <div class="task-item">
+      <div class="task-check ${t.done?'done':''}" onclick="toggleTask(${t.id},this)">
+        ${t.done?'<svg width="10" height="10" viewBox="0 0 16 16" fill="white"><path d="M10.97 4.97a.75.75 0 0 1 1.071 1.05l-3.992 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z"/></svg>':''}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;${t.done?'text-decoration:line-through;color:var(--text-3)':''}">${t.title}</div>
+        <div style="font-size:11px;color:var(--text-3)">${t.client}</div>
+      </div>
+      <span class="sla-chip ${t.sla==='ok'?'sla-ok':t.sla==='risco'?'sla-warn':'sla-late'}">${t.sla==='ok'?'OK':t.sla==='risco'?'Risco':'Atrasado'}</span>
+    </div>
+  `).join('');
+
+  // recon status
+  const re=document.getElementById('recon-status');
+  const reconData=[
+    {name:'Planatel — Stone',pct:68,color:'#00b37e'},
+    {name:'TechMax — C6 Bank',pct:45,color:'#d97706'},
+    {name:'Visão — Nubank',pct:90,color:'#00b37e'},
+    {name:'Construtech — Itaú',pct:12,color:'#ef4444'},
+  ];
+  re.innerHTML=reconData.map(r=>`
+    <div style="margin-bottom:2px">
+      <div class="flex-between" style="margin-bottom:4px">
+        <span style="font-size:12px;color:var(--text-2)">${r.name}</span>
+        <span style="font-size:12px;font-weight:600;font-family:var(--mono);color:${r.color}">${r.pct}%</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${r.pct}%;background:${r.color}"></div></div>
+    </div>
+  `).join('');
+
+  // activities
+  const ae=document.getElementById('activities');
+  const acts=[
+    {icon:'✓',text:'DRE Planatel exportado em PDF',time:'há 12 min',color:'#059669'},
+    {icon:'↑',text:'3 NFS-e emitidas — TechMax',time:'há 28 min',color:'#3b82f6'},
+    {icon:'!',text:'AP #1021 vencido — Construtech',time:'há 1h',color:'#e53e3e'},
+    {icon:'$',text:'Boleto R$18.400 baixado — Planatel',time:'há 2h',color:'#059669'},
+    {icon:'📎',text:'Extrato Stone importado',time:'há 3h',color:'#7c3aed'},
+  ];
+  ae.innerHTML=acts.map(a=>`
+    <div class="notif-item">
+      <div class="notif-dot-icon" style="background:${a.color}"></div>
+      <div style="flex:1">
+        <div style="font-size:13px">${a.text}</div>
+        <div style="font-size:11px;color:var(--text-3)">${a.time}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// -------- CLIENTS GRID --------
+function renderClients(){
+  const g=document.getElementById('clients-grid');
+  g.innerHTML=clients.map(c=>`
+    <div class="client-card" onclick="showScreen('fluxo',document.querySelector('[onclick*=fluxo]'))">
+      <div class="flex-between mb-8">
+        <div style="width:36px;height:36px;border-radius:10px;background:${c.status==='saudavel'?'#ecfdf5':c.status==='alerta'?'#fffbeb':'#fff5f5'};display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:${c.status==='saudavel'?'#059669':c.status==='alerta'?'#d97706':'#e53e3e'}">${c.name.slice(0,2).toUpperCase()}</div>
+        <span class="badge ${c.status==='saudavel'?'badge-green':c.status==='alerta'?'badge-yellow':'badge-red'}">${c.status==='saudavel'?'Saudável':c.status==='alerta'?'Alerta':'Crítico'}</span>
+      </div>
+      <div style="font-size:14px;font-weight:600;margin-bottom:2px">${c.name}</div>
+      <div style="font-size:11px;color:var(--text-3);margin-bottom:10px">${c.segment} · ${c.plan}</div>
+      <div class="flex-between" style="font-size:12px;color:var(--text-2);margin-bottom:8px">
+        <span>Analista: ${c.analyst}</span>
+        <span class="badge badge-gray" style="font-size:10px">${c.tasks_pending} tarefas</span>
+      </div>
+      <div class="flex-between" style="font-size:12px;color:var(--text-3)">
+        <span>MRR: <strong style="color:var(--text);font-family:var(--mono)">R$${c.mrr.toLocaleString('pt-BR')}</strong></span>
+        <span>Próx: ${c.next}</span>
+      </div>
+      <div class="health-bar" style="background:#e4e8ed">
+        <div style="height:3px;border-radius:2px;width:${c.score}%;background:${c.score>=80?'#10b981':c.score>=60?'#f59e0b':'#ef4444'};transition:width .5s"></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// -------- TASKS --------
+function renderTasks(filter){
+  const list=document.getElementById('tasks-list');
+  let filtered=tasks;
+  if(filter==='pendentes')filtered=tasks.filter(t=>!t.done);
+  else if(filter==='risco')filtered=tasks.filter(t=>!t.done&&t.sla!=='ok');
+  else if(filter==='concluidas')filtered=tasks.filter(t=>t.done);
+  list.innerHTML=filtered.map(t=>`
+    <div class="task-item" style="${t.done?'opacity:.6':''}">
+      <div class="task-check ${t.done?'done':''}" onclick="toggleTask(${t.id},this)">
+        ${t.done?'<svg width="10" height="10" viewBox="0 0 16 16" fill="white"><path d="M10.97 4.97a.75.75 0 0 1 1.071 1.05l-3.992 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z"/></svg>':''}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500;${t.done?'text-decoration:line-through;color:var(--text-3)':''}">${t.title}</div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:2px">${t.client} · ${t.analyst}</div>
+      </div>
+      <div style="text-align:right;display:flex;align-items:center;gap:10px;flex-shrink:0">
+        <span style="font-size:11px;color:var(--text-3)">${t.due}</span>
+        <span class="sla-chip ${t.sla==='ok'?'sla-ok':t.sla==='risco'?'sla-warn':'sla-late'}">${t.sla==='ok'?'No prazo':t.sla==='risco'?'Em risco':'Atrasado'}</span>
+        ${t.done?'<span class="badge badge-teal badge-green" style="font-size:10px">Feito</span>':''}
+      </div>
+    </div>
+  `).join('');
+}
+function filterTasks(f,el){
+  document.querySelectorAll('.tab-bar .tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderTasks(f);
+}
+function toggleTask(id,el){
+  const t=tasks.find(t=>t.id===id);
+  if(t){t.done=!t.done;renderTasks('todas');renderDashboard();}
+}
+
+// -------- A/P --------
+function renderAP(){
+  const el=document.getElementById('ap-list');
+  el.innerHTML=apItems.map((a,i)=>`
+    <div class="approval-row" id="ap-row-${i}">
+      <div class="approval-check ${a.checked?'checked':''}" id="ap-chk-${i}" onclick="toggleAP(${i},this)">
+        ${a.checked?'<svg width="10" height="10" viewBox="0 0 16 16" fill="white"><path d="M10.97 4.97a.75.75 0 0 1 1.071 1.05l-3.992 4.99a.75.75 0 0 1-1.08.02L4.324 8.384a.75.75 0 1 1 1.06-1.06l2.094 2.093 3.473-4.425z"/></svg>':''}
+      </div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:500">${a.supplier}</div>
+        <div style="font-size:11px;color:var(--text-3)">${a.client} · ${a.cat}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-3);margin:0 16px">Venc. ${a.due}</div>
+      <div style="font-family:var(--mono);font-size:14px;font-weight:600;margin:0 16px;color:${a.status==='atraso'?'#e53e3e':'var(--text)'}">R$ ${a.val.toLocaleString('pt-BR',{minimumFractionDigits:2})}</div>
+      <span class="badge ${a.status==='pendente'?'badge-gray':a.status==='aprovacao'?'badge-yellow':a.status==='atraso'?'badge-red':'badge-green'}" style="margin:0 12px">${a.status==='pendente'?'Pendente':a.status==='aprovacao'?'Aguard. aprovação':a.status==='atraso'?'Em atraso':'Pago'}</span>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-sm" style="background:#ecfdf5;color:#059669;border-color:#a7f3d0" onclick="approveAP(${i})">✓ Aprovar</button>
+        <button class="btn btn-sm btn-danger" onclick="rejectAP(${i})">✗</button>
+      </div>
+    </div>
+  `).join('');
+}
+function toggleAP(i,el){apItems[i].checked=!apItems[i].checked;renderAP();}
+function approveAP(i){apItems[i].status='pago';renderAP();}
+function rejectAP(i){apItems[i].status='pendente';renderAP();}
+function toggleAllAP(el){
+  const allChecked=apItems.every(a=>a.checked);
+  apItems.forEach(a=>a.checked=!allChecked);
+  renderAP();
+}
+function bulkApprove(){apItems.filter(a=>a.checked).forEach(a=>a.status='pago');renderAP();}
+function bulkReject(){apItems.filter(a=>a.checked).forEach(a=>a.status='pendente');renderAP();}
+
+// -------- A/R TABLE --------
+function renderAR(){
+  const t=document.getElementById('ar-table');
+  const rows=[
+    {client:'Planatel Ltda',nf:'NF 2041',due:'20/04',val:18400,status:'aberto'},
+    {client:'Planatel Ltda',nf:'NF 2038',due:'10/04',val:5200,status:'atraso'},
+    {client:'TechMax Comércio',nf:'NF 2040',due:'25/04',val:12800,status:'aberto'},
+    {client:'TechMax Comércio',nf:'NF 2033',due:'05/04',val:4100,status:'atraso'},
+    {client:'Visão Soluções',nf:'NF 2039',due:'18/04',val:7300,status:'aberto'},
+    {client:'Café Gourmet',nf:'NF 2037',due:'14/04',val:2800,status:'aberto'},
+    {client:'Logística Rápida',nf:'NF 2036',due:'28/04',val:9600,status:'aberto'},
+  ];
+  t.innerHTML=`<thead><tr><th>Cliente</th><th>Nota fiscal</th><th>Vencimento</th><th>Valor</th><th>Status</th><th>Ações</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${r.client}</td><td style="font-family:var(--mono);color:var(--info)">${r.nf}</td><td>${r.due}</td>
+  <td style="font-family:var(--mono);font-weight:600">R$ ${r.val.toLocaleString('pt-BR')}</td>
+  <td><span class="badge ${r.status==='atraso'?'badge-red':'badge-blue'}">${r.status==='atraso'?'Em atraso':'Em aberto'}</span></td>
+  <td><button class="btn btn-xs btn-secondary">Cobrar</button></td></tr>`).join('')}
+  </tbody>`;
+}
+
+// -------- RECONCILIATION --------
+let selBank=null,selSys=null;
+function renderRecon(){
+  const bank=document.getElementById('recon-bank');
+  bank.innerHTML=bankItems.map((b,i)=>`
+    <div class="recon-item ${b.selected?'selected':''} ${b.matched?'matched':''}" onclick="selectBank(${i})">
+      <div class="flex-between mb-4">
+        <span style="font-size:11px;color:var(--text-3)">${b.date}</span>
+        ${b.matched?'<span class="badge badge-green" style="font-size:10px">Vinculado</span>':''}
+      </div>
+      <div class="flex-between">
+        <span style="font-size:13px;flex:1;margin-right:8px;${b.matched?'color:var(--text-3)':''}">${b.desc}</span>
+        <span class="recon-val" style="color:${b.val>0?'#059669':'#e53e3e'}">${b.val>0?'+':''}R$ ${Math.abs(b.val).toLocaleString('pt-BR')}</span>
+      </div>
+    </div>
+  `).join('');
+
+  const sys=document.getElementById('recon-sys');
+  sys.innerHTML=sysItems.map((s,i)=>`
+    <div class="recon-item ${s.selected?'selected':''} ${s.matched?'matched':''}" onclick="selectSys(${i})">
+      <div class="flex-between mb-4">
+        <span style="font-size:11px;color:var(--text-3)">${s.date}</span>
+        ${s.matched?'<span class="badge badge-green" style="font-size:10px">Vinculado</span>':''}
+      </div>
+      <div class="flex-between">
+        <span style="font-size:13px;flex:1;margin-right:8px;${s.matched?'color:var(--text-3)':''}">${s.desc}</span>
+        <span class="recon-val" style="color:${s.val>0?'#059669':'#e53e3e'}">${s.val>0?'+':''}R$ ${Math.abs(s.val).toLocaleString('pt-BR')}</span>
+      </div>
+    </div>
+  `).join('');
+}
+function selectBank(i){
+  if(bankItems[i].matched)return;
+  bankItems.forEach((b,j)=>b.selected=j===i);
+  selBank=i;
+  checkMatchBtn();renderRecon();
+}
+function selectSys(i){
+  if(sysItems[i].matched)return;
+  sysItems.forEach((s,j)=>s.selected=j===i);
+  selSys=i;
+  checkMatchBtn();renderRecon();
+}
+function checkMatchBtn(){
+  document.getElementById('match-btn').disabled=selBank===null||selSys===null;
+}
+function doMatch(){
+  if(selBank===null||selSys===null)return;
+  bankItems[selBank].matched=true;bankItems[selBank].selected=false;
+  sysItems[selSys].matched=true;sysItems[selSys].selected=false;
+  selBank=null;selSys=null;
+  document.getElementById('match-btn').disabled=true;
+  renderRecon();
+}
+
+// -------- CASHFLOW CHART --------
+let cashChart=null;
+function initCashflowChart(){
+  const ctx=document.getElementById('cashflow-chart');
+  if(!ctx)return;
+  if(cashChart)cashChart.destroy();
+  const labels=['1/abr','5/abr','8/abr','10/abr','13/abr','15/abr','18/abr','20/abr','22/abr','25/abr','28/abr','30/abr'];
+  const real=[87400,91200,null,82100,87400,null,null,null,null,null,null,null];
+  const proj=[null,null,89300,84200,87400,102300,98700,115400,109200,121800,117300,113000];
+  cashChart=new Chart(ctx,{
+    type:'line',
+    data:{labels,datasets:[
+      {label:'Realizado',data:real,borderColor:'#3b82f6',backgroundColor:'#3b82f620',fill:true,tension:.4,pointRadius:4,pointBackgroundColor:'#3b82f6',spanGaps:false},
+      {label:'Projetado',data:proj,borderColor:'#00b37e',borderDash:[6,4],backgroundColor:'#00b37e15',fill:true,tension:.4,pointRadius:3,pointBackgroundColor:'#00b37e',spanGaps:false}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      y:{grid:{color:'#e4e8ed'},ticks:{callback:v=>'R$'+Math.round(v/1000)+'k',font:{family:'DM Mono',size:11}}},
+      x:{grid:{display:false},ticks:{font:{size:11}}}
+    }}
+  });
+}
+function setCashPeriod(p,el){document.querySelectorAll('.tab-bar .tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');}
+
+// -------- CASHFLOW TABLES --------
+function renderCashflowTables(){
+  const inTable=document.getElementById('cashflow-in');
+  const outTable=document.getElementById('cashflow-out');
+  if(!inTable||!outTable)return;
+  const ins=[{d:'15/abr',desc:'NF 2041 — Planatel',val:18400},{d:'18/abr',desc:'NF 2042 — TechMax',val:12800},{d:'20/abr',desc:'NF 2043 — Visão',val:7300},{d:'25/abr',desc:'NF 2045 — Café',val:2800},{d:'28/abr',desc:'NF 2046 — Logística',val:9600}];
+  const outs=[{d:'14/abr',desc:'Folha pagamento abr',val:24800},{d:'15/abr',desc:'AWS Brasil',val:4280},{d:'18/abr',desc:'Aluguel sede',val:8500},{d:'20/abr',desc:'Fornecedores mat.',val:28400},{d:'25/abr',desc:'Impostos DAS',val:4200}];
+  inTable.innerHTML=`<thead><tr><th>Data</th><th>Descrição</th><th style="text-align:right">Valor</th></tr></thead><tbody>${ins.map(r=>`<tr><td style="color:var(--text-3)">${r.d}</td><td>${r.desc}</td><td style="text-align:right;font-family:var(--mono);font-weight:600;color:#059669">+R$ ${r.val.toLocaleString('pt-BR')}</td></tr>`).join('')}</tbody>`;
+  outTable.innerHTML=`<thead><tr><th>Data</th><th>Descrição</th><th style="text-align:right">Valor</th></tr></thead><tbody>${outs.map(r=>`<tr><td style="color:var(--text-3)">${r.d}</td><td>${r.desc}</td><td style="text-align:right;font-family:var(--mono);font-weight:600;color:#e53e3e">-R$ ${r.val.toLocaleString('pt-BR')}</td></tr>`).join('')}</tbody>`;
+}
+
+// -------- DRE --------
+function renderDRE(){
+  const t=document.getElementById('dre-table');
+  if(!t)return;
+  const rows=[
+    {label:'Receita bruta de serviços',mar:312400,fev:278900,type:'value'},
+    {label:'(-) Deduções e impostos',mar:-43736,fev:-39046,type:'value'},
+    {label:'Receita líquida',mar:268664,fev:239854,type:'total'},
+    {label:'Custos dos serviços prestados',mar:null,fev:null,type:'section'},
+    {label:'Pessoal e encargos',mar:-112400,fev:-98200,type:'value'},
+    {label:'Infraestrutura e ferramentas',mar:-24800,fev:-22100,type:'value'},
+    {label:'Terceiros e fornecedores',mar:-18300,fev:-15800,type:'value'},
+    {label:'Lucro bruto',mar:113164,fev:103754,type:'total'},
+    {label:'Despesas operacionais',mar:null,fev:null,type:'section'},
+    {label:'Marketing e vendas',mar:-18400,fev:-14200,type:'value'},
+    {label:'Administrativo',mar:-32100,fev:-28900,type:'value'},
+    {label:'Depreciação',mar:-6200,fev:-6200,type:'value'},
+    {label:'EBITDA',mar:56464,fev:54454,type:'total'},
+    {label:'Resultado financeiro',mar:-8634,fev:-7200,type:'value'},
+    {label:'Lucro líquido',mar:47830,fev:47254,type:'total'},
+  ];
+  const fmt=v=>v===null?'':v>=0?`<span class="pos">R$ ${v.toLocaleString('pt-BR')}</span>`:`<span class="neg">(R$ ${Math.abs(v).toLocaleString('pt-BR')})</span>`;
+  t.innerHTML=`<thead><tr><th>Descrição</th><th>Mar/2026</th><th>Fev/2026</th><th>Var %</th></tr></thead><tbody>
+  ${rows.map(r=>{
+    if(r.type==='section')return`<tr class="section-row"><td colspan="4">${r.label}</td></tr>`;
+    const pct=r.fev&&r.mar?((r.mar-r.fev)/Math.abs(r.fev)*100).toFixed(1):'-';
+    const cls=r.type==='total'?'total-row':'';
+    return`<tr class="${cls}"><td>${r.label}</td><td>${fmt(r.mar)}</td><td>${fmt(r.fev)}</td><td style="font-family:var(--mono);font-size:12px;text-align:right;color:${parseFloat(pct)>=0?'#059669':'#e53e3e'}">${pct!=='-'?(parseFloat(pct)>=0?'+':'')+pct+'%':'-'}</td></tr>`;
+  }).join('')}
+  </tbody>`;
+}
+
+// -------- DOCUMENTS --------
+function renderDocs(){
+  const t=document.getElementById('docs-table');
+  if(!t)return;
+  const docs=[
+    {name:'NFS-e #2041 — Planatel.pdf',type:'NF-e',client:'Planatel',size:'84 KB',date:'13/04/2026',status:'processado'},
+    {name:'Extrato_Stone_abr2026.ofx',type:'Extrato',client:'Planatel',size:'12 KB',date:'13/04/2026',status:'importado'},
+    {name:'Boleto_AWS_Brasil.pdf',type:'Boleto',client:'Planatel',size:'62 KB',date:'12/04/2026',status:'processado'},
+    {name:'Contrato_Renovacao_TechMax.pdf',type:'Contrato',client:'TechMax',size:'242 KB',date:'10/04/2026',status:'pendente'},
+    {name:'NFS-e #2039 — TechMax.xml',type:'NF-e',client:'TechMax',size:'28 KB',date:'09/04/2026',status:'processado'},
+    {name:'Comprovante_Pgto_Folha.pdf',type:'Comprovante',client:'Planatel',size:'45 KB',date:'08/04/2026',status:'processado'},
+  ];
+  t.innerHTML=`<thead><tr><th>Arquivo</th><th>Tipo</th><th>Cliente</th><th>Tamanho</th><th>Data</th><th>Status</th><th></th></tr></thead>
+  <tbody>${docs.map(d=>`<tr>
+    <td style="color:var(--info);font-weight:500">${d.name}</td>
+    <td><span class="badge badge-gray" style="font-size:10px">${d.type}</span></td>
+    <td style="color:var(--text-2)">${d.client}</td>
+    <td style="font-family:var(--mono);font-size:12px;color:var(--text-3)">${d.size}</td>
+    <td style="color:var(--text-3)">${d.date}</td>
+    <td><span class="badge ${d.status==='processado'?'badge-green':d.status==='importado'?'badge-blue':'badge-yellow'}">${d.status}</span></td>
+    <td><button class="btn btn-xs btn-ghost">↓</button></td>
+  </tr>`).join('')}
+  </tbody>`;
+}
+
+// -------- PORTAL --------
+function renderPortal(){
+  const ap=document.getElementById('portal-approvals');
+  const approvals=[
+    {supplier:'Folha pagamento abril',val:24800,due:'14/04',approved:false},
+    {supplier:'AWS Brasil',val:4280,due:'13/04',approved:false},
+    {supplier:'Aluguel sede comercial',val:8500,due:'15/04',approved:false},
+  ];
+  ap.innerHTML=approvals.map((a,i)=>`
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px">
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:500">${a.supplier}</div>
+        <div style="font-size:11px;color:var(--text-3)">Venc. ${a.due}</div>
+      </div>
+      <div style="font-family:var(--mono);font-weight:600;margin:0 12px">R$ ${a.val.toLocaleString('pt-BR')}</div>
+      ${a.approved?`<span class="badge badge-green">Aprovado</span>`:`
+      <button class="btn btn-sm" style="background:#ecfdf5;color:#059669;border-color:#a7f3d0" onclick="this.closest('div').querySelector('.badge-hold')?.remove();this.replaceWith(document.createElement('span'));event.target.insertAdjacentHTML('afterend','<span class=\\'badge badge-green\\'>Aprovado</span>')">✓ Aprovar</button>
+      <button class="btn btn-sm btn-danger">✗</button>`}
+    </div>
+  `).join('');
+
+  const pd=document.getElementById('portal-docs');
+  pd.innerHTML=`
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px"><div style="flex:1"><div style="font-size:13px">DRE Março 2026.pdf</div><div style="font-size:11px;color:var(--text-3)">Enviado pelo analista</div></div><button class="btn btn-xs btn-secondary">↓</button></div>
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px"><div style="flex:1"><div style="font-size:13px">Fluxo Caixa Abr.xlsx</div><div style="font-size:11px;color:var(--text-3)">Gerado automaticamente</div></div><button class="btn btn-xs btn-secondary">↓</button></div>
+    <div style="padding:12px 16px;display:flex;align-items:center;gap:10px"><div style="flex:1"><div style="font-size:13px">NFS-e #2041 emitida</div><div style="font-size:11px;color:var(--text-3)">Emitida hoje</div></div><button class="btn btn-xs btn-secondary">↓</button></div>
+  `;
+
+  const pr=document.getElementById('portal-reports');
+  const reports=['DRE — Março 2026','DRE — Fevereiro 2026','Fluxo de Caixa — Abril 2026','Inadimplência — Q1 2026','Relatório Gerencial — T1 2026'];
+  pr.innerHTML=reports.map(r=>`
+    <div style="padding:11px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+      <span style="font-size:13px">${r}</span>
+      <button class="btn btn-xs btn-secondary">↓ PDF</button>
+    </div>
+  `).join('');
+}
+
+let portalChart=null;
+function initPortalChart(){
+  const ctx=document.getElementById('portal-chart');
+  if(!ctx)return;
+  if(portalChart)portalChart.destroy();
+  portalChart=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:['Semana 1','Semana 2','Semana 3','Semana 4'],
+      datasets:[
+        {label:'Entradas',data:[32400,18700,41200,31900],backgroundColor:'#00b37e55',borderColor:'#00b37e',borderWidth:1.5,borderRadius:4},
+        {label:'Saídas',data:[-18400,-28700,-24100,-27500],backgroundColor:'#ef444455',borderColor:'#ef4444',borderWidth:1.5,borderRadius:4}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{
+      y:{grid:{color:'#e4e8ed22'},ticks:{callback:v=>'R$'+Math.abs(Math.round(v/1000))+'k',font:{size:10}}},
+      x:{grid:{display:false},ticks:{font:{size:10}}}
+    }}
+  });
+}
+
+// -------- INIT --------
+renderDashboard();
+renderClients();
+renderTasks('todas');
+renderAP();
+renderAR();
+renderRecon();
+renderCashflowTables();
+renderDocs();
+renderPortal();
+</script>
+</body>
+</html>
