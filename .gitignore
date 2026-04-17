@@ -2,9 +2,16 @@ node_modules/
 dist/
 build/
 coverage/
+coverage-e2e/
 .next/
 .turbo/
 .vite/
+
+# Claude harness (local-only)
+.claude/
+
+# Test storage (e2e uploads)
+apps/api/uploads-test/
 
 # Env
 .env
